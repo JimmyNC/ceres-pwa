@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0F6E56" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="CERES" />
+  <title>CERES Calculator</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+
+  <style>
+    /* ── Reset & Base ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green-dark:  #0F6E56;
+      --green-mid:   #1D9E75;
+      --green-light: #E1F5EE;
+      --green-pale:  #F0FAF6;
+      --amber:       #BA7517;
+      --amber-light: #FEF3CD;
+      --gray-900:    #1C1C1A;
+      --gray-700:    #3D3D3A;
+      --gray-500:    #73726C;
+      --gray-200:    #D3D1C7;
+      --gray-100:    #F1EFE8;
+      --white:       #FFFFFF;
+      --radius:      12px;
+      --shadow:      0 2px 12px rgba(0,0,0,0.08);
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--gray-100);
+      color: var(--gray-900);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* ── Layout ───────────────────────────────────────────────────── */
+    .app {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--white);
+    }
+
+    /* ── Header ───────────────────────────────────────────────────── */
+    .header {
+      background: var(--green-dark);
+      color: white;
+      padding: 16px 20px 12px;
+      padding-top: calc(16px + env(safe-area-inset-top));
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .logo {
+      width: 32px; height: 32px;
+      background: var(--green-mid);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 14px; color: white;
+    }
+    .header-title { font-size: 18px; font-weight: 700; }
+    .header-sub   { font-size: 11px; opacity: 0.7; margin-top: 1px; }
+
+    /* ── Tab bar ──────────────────────────────────────────────────── */
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: rgba(0,0,0,0.2);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .tab {
+      padding: 8px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: rgba(255,255,255,0.65);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+    }
+    .tab.active {
+      background: white;
+      color: var(--green-dark);
+    }
+
+    /* ── Content ──────────────────────────────────────────────────── */
+    .content {
+      flex: 1;
+      padding: 20px 16px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* ── Section cards ────────────────────────────────────────────── */
+    .card {
+      background: var(--white);
+      border: 1px solid var(--gray-200);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--green-mid);
+      margin-bottom: 14px;
+    }
+
+    /* ── Input rows ───────────────────────────────────────────────── */
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field label {
+      display: block;
+      font-size: 13px;
+      color: var(--gray-500);
+      margin-bottom: 6px;
+    }
+    .field-hint {
+      font-size: 11px;
+      color: var(--gray-500);
+      margin-top: 4px;
+    }
+
+    /* Stepper input */
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--gray-100);
+    }
+    .stepper-btn {
+      width: 44px; height: 44px;
+      border: none;
+      background: transparent;
+      font-size: 20px;
+      color: var(--green-mid);
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 300;
+      flex-shrink: 0;
+      transition: background 0.15s;
+    }
+    .stepper-btn:active { background: var(--green-light); }
+    .stepper-val {
+      flex: 1;
+      text-align: center;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--gray-900);
+      border: none;
+      background: transparent;
+      padding: 0 4px;
+      min-width: 0;
+    }
+    .stepper-unit {
+      font-size: 12px;
+      color: var(--gray-500);
+      padding-right: 12px;
+      white-space: nowrap;
+    }
+
+    /* Unit toggle */
+    .unit-toggle {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1.5px solid var(--gray-200);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .unit-btn {
+      padding: 10px;
+      border: none;
+      background: var(--gray-100);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--gray-500);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .unit-btn.active {
+      background: var(--green-dark);
+      color: white;
+    }
+
+    /* ── Result card ──────────────────────────────────────────────── */
+    .result-card {
+      background: var(--green-pale);
+      border: 1.5px solid var(--green-light);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .result-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--green-mid);
+      margin-bottom: 14px;
+    }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--green-light);
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-label { font-size: 13px; color: var(--gray-700); }
+    .result-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+    .result-unit { font-size: 12px; color: var(--gray-500); margin-left: 3px; }
+
+    /* Fish result card */
+    .fish-card {
+      background: #EFF8FF;
+      border: 1.5px solid #BFE0F5;
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+    }
+    .fish-card-title {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #1E6FA5;
+      margin-bottom: 14px;
+    }
+    .fish-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 8px 0;
+      border-bottom: 1px solid #BFE0F5;
+    }
+    .fish-row:last-child { border-bottom: none; }
+    .fish-label { font-size: 13px; color: var(--gray-700); }
+    .fish-val {
+      font-size: 18px;
+      font-weight: 700;
+      color: #1E6FA5;
+    }
+
+    /* ── Density phase table (Module 2) ───────────────────────────── */
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+    .phase-cell {
+      background: var(--gray-100);
+      border-radius: 8px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+    .phase-label {
+      font-size: 10px;
+      color: var(--gray-500);
+      margin-bottom: 4px;
+    }
+    .phase-val {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+    .phase-sub {
+      font-size: 10px;
+      color: var(--gray-500);
+    }
+
+    /* ── Info banner ──────────────────────────────────────────────── */
+    .info-banner {
+      background: var(--amber-light);
+      border-left: 3px solid var(--amber);
+      border-radius: 0 8px 8px 0;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--gray-700);
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Footer ───────────────────────────────────────────────────── */
+    .footer {
+      padding: 16px;
+      padding-bottom: calc(16px + env(safe-area-inset-bottom));
+      text-align: center;
+      font-size: 11px;
+      color: var(--gray-500);
+      border-top: 1px solid var(--gray-200);
+    }
+
+    /* ── Hidden utility ───────────────────────────────────────────── */
+    .hidden { display: none !important; }
+  </style>
+</head>
+
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-top">
+      <div class="logo">C</div>
+      <div>
+        <div class="header-title">CERES Calculator</div>
+        <div class="header-sub">Aquaponics Balance Tool</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('trays')">
+        🌿 Trays — Continu
+      </button>
+      <button class="tab" onclick="switchTab('pots')">
+        🥬 Pots — Batch
+      </button>
+    </div>
+  </header>
+
+  <!-- Content -->
+  <main class="content">
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- MODULE 1 — TRAYS                                          -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div id="panel-trays">
+
+      <div class="info-banner">
+        Pour les plantes cultivées en continu sur une surface fixe (herbes, légumes-feuilles, fraises…)
+      </div>
+
+      <!-- Unités -->
+      <div class="card">
+        <div class="card-title">Système d'unités</div>
+        <div class="unit-toggle">
+          <button class="unit-btn active" id="trays-metric-btn" onclick="setUnit('trays','metric')">Métrique (kg / m²)</button>
+          <button class="unit-btn" id="trays-imperial-btn" onclick="setUnit('trays','imperial')">Impérial (lb / sqft)</button>
+        </div>
+      </div>
+
+      <!-- Paramètres ferme -->
+      <div class="card">
+        <div class="card-title">Paramètres de la ferme</div>
+
+        <div class="field">
+          <label>Nombre de bacs de production</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="step('t-trays',-1)">−</button>
+            <input class="stepper-val" id="t-trays" type="number" value="10" min="1" max="500" oninput="calcTrays()" />
+            <span class="stepper-unit">bacs</span>
+            <button class="stepper-btn" onclick="step('t-trays',1)">+</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label id="t-area-label">Surface par bac (m²)</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="stepF('t-area',-0.1)">−</button>
+            <input class="stepper-val" id="t-area" type="number" value="0.36" min="0.1" max="10" step="0.01" oninput="calcTrays()" />
+            <span class="stepper-unit" id="t-area-unit">m²</span>
+            <button class="stepper-btn" onclick="stepF('t-area',0.1)">+</button>
+          </div>
+          <div class="field-hint">Bac 60×60 cm = 0.36 m² · Bac 120×120 cm = 1.44 m²</div>
+        </div>
+
+        <div class="field">
+          <label id="t-prod-label">Production mensuelle par bac (kg/mois)</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="stepF('t-prod',-0.1)">−</button>
+            <input class="stepper-val" id="t-prod" type="number" value="1.0" min="0.1" max="20" step="0.1" oninput="calcTrays()" />
+            <span class="stepper-unit" id="t-prod-unit">kg</span>
+            <button class="stepper-btn" onclick="stepF('t-prod',0.1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Résultats production -->
+      <div class="result-card">
+        <div class="result-card-title">Production mensuelle</div>
+        <div class="result-row">
+          <span class="result-label">Production totale</span>
+          <span><span class="result-val" id="t-r-production">10.0</span><span class="result-unit" id="t-r-prod-unit">kg/mois</span></span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">Surface totale cultivée</span>
+          <span><span class="result-val" id="t-r-area">3.6</span><span class="result-unit" id="t-r-area-unit">m²</span></span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">Productivité</span>
+          <span><span class="result-val" id="t-r-yield">2.78</span><span class="result-unit" id="t-r-yield-unit">kg/m²/mois</span></span>
+        </div>
+      </div>
+
+      <!-- Résultats poissons -->
+      <div class="fish-card">
+        <div class="fish-card-title">🐟 Moteur poissons requis</div>
+        <div class="fish-row">
+          <span class="fish-label">Nourriture quotidienne</span>
+          <span><span class="fish-val" id="t-r-food">167</span><span class="result-unit" id="t-r-food-unit">g/jour</span></span>
+        </div>
+        <div class="fish-row">
+          <span class="fish-label">Nombre de poissons</span>
+          <span><span class="fish-val" id="t-r-fish">56</span><span class="result-unit">poissons</span></span>
+        </div>
+        <div class="fish-row">
+          <span class="fish-label">Volume bassin recommandé</span>
+          <span><span class="fish-val" id="t-r-tank">590</span><span class="result-unit" id="t-r-tank-unit">litres</span></span>
+        </div>
+      </div>
+
+    </div><!-- /panel-trays -->
+
+
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <!-- MODULE 2 — POTS                                           -->
+    <!-- ══════════════════════════════════════════════════════════ -->
+    <div id="panel-pots" class="hidden">
+
+      <div class="info-banner">
+        Pour les plantes cultivées par lots avec rotation de densité (laitues, Pak Choy, choux…)
+      </div>
+
+      <!-- Unités -->
+      <div class="card">
+        <div class="card-title">Système d'unités</div>
+        <div class="unit-toggle">
+          <button class="unit-btn active" id="pots-metric-btn" onclick="setUnit('pots','metric')">Métrique (g / m²)</button>
+          <button class="unit-btn" id="pots-imperial-btn" onclick="setUnit('pots','imperial')">Impérial (oz / sqft)</button>
+        </div>
+      </div>
+
+      <!-- Paramètres boards -->
+      <div class="card">
+        <div class="card-title">Configuration des boards</div>
+        <div class="field">
+          <label>Nombre de trous par board</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="step('p-holes',-4)">−</button>
+            <input class="stepper-val" id="p-holes" type="number" value="60" min="10" max="200" oninput="calcPots()" />
+            <span class="stepper-unit">trous</span>
+            <button class="stepper-btn" onclick="step('p-holes',4)">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Nombre de boards</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="step('p-boards',-1)">−</button>
+            <input class="stepper-val" id="p-boards" type="number" value="10" min="1" max="200" oninput="calcPots()" />
+            <span class="stepper-unit">boards</span>
+            <button class="stepper-btn" onclick="step('p-boards',1)">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label id="p-weight-label">Poids à la récolte (g)</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="step('p-weight',-10)">−</button>
+            <input class="stepper-val" id="p-weight" type="number" value="150" min="20" max="800" oninput="calcPots()" />
+            <span class="stepper-unit" id="p-weight-unit">g</span>
+            <button class="stepper-btn" onclick="step('p-weight',10)">+</button>
+          </div>
+          <div class="field-hint">Laitue : 100–200 g · Pak Choy : 150–250 g · Chou : 400–800 g</div>
+        </div>
+        <div class="field">
+          <label>Efficacité de semis (%)</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="step('p-eff',-1)">−</button>
+            <input class="stepper-val" id="p-eff" type="number" value="95" min="50" max="100" oninput="calcPots()" />
+            <span class="stepper-unit">%</span>
+            <button class="stepper-btn" onclick="step('p-eff',1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cycle de densité -->
+      <div class="card">
+        <div class="card-title">Cycle de croissance (densité variable)</div>
+        <div class="field">
+          <label>Durée à 100% densité</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="step('p-d100',-1)">−</button>
+            <input class="stepper-val" id="p-d100" type="number" value="12" min="1" max="60" oninput="calcPots()" />
+            <span class="stepper-unit">jours</span>
+            <button class="stepper-btn" onclick="step('p-d100',1)">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Durée à 50% densité</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="step('p-d50',-1)">−</button>
+            <input class="stepper-val" id="p-d50" type="number" value="10" min="1" max="60" oninput="calcPots()" />
+            <span class="stepper-unit">jours</span>
+            <button class="stepper-btn" onclick="step('p-d50',1)">+</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Durée à 25% densité</label>
+          <div class="stepper">
+            <button class="stepper-btn" onclick="step('p-d25',-1)">−</button>
+            <input class="stepper-val" id="p-d25" type="number" value="8" min="0" max="60" oninput="calcPots()" />
+            <span class="stepper-unit">jours</span>
+            <button class="stepper-btn" onclick="step('p-d25',1)">+</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Phases de densité -->
+      <div class="result-card">
+        <div class="result-card-title">Répartition par phase</div>
+        <div class="phase-grid">
+          <div class="phase-cell">
+            <div class="phase-label">100% densité</div>
+            <div class="phase-val" id="p-r-b100">1.9</div>
+            <div class="phase-sub">boards</div>
+            <div class="phase-val" id="p-r-p100">113</div>
+            <div class="phase-sub">plantes</div>
+          </div>
+          <div class="phase-cell">
+            <div class="phase-label">50% densité</div>
+            <div class="phase-val" id="p-r-b50">3.1</div>
+            <div class="phase-sub">boards</div>
+            <div class="phase-val" id="p-r-p50">94</div>
+            <div class="phase-sub">plantes</div>
+          </div>
+          <div class="phase-cell">
+            <div class="phase-label">25% densité</div>
+            <div class="phase-val" id="p-r-b25">5.0</div>
+            <div class="phase-sub">boards</div>
+            <div class="phase-val" id="p-r-p25">75</div>
+            <div class="phase-sub">plantes</div>
+          </div>
+          <div class="phase-cell">
+            <div class="phase-label">Total</div>
+            <div class="phase-val" id="p-r-btotal">10</div>
+            <div class="phase-sub">boards</div>
+            <div class="phase-val" id="p-r-ptotal">282</div>
+            <div class="phase-sub">plantes</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pépinière -->
+      <div class="result-card">
+        <div class="result-card-title">Germination & Pépinière</div>
+        <div class="result-row">
+          <span class="result-label">Semis hebdomadaires</span>
+          <span><span class="result-val" id="p-r-seeding">67</span><span class="result-unit">semis/semaine</span></span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">Taille pépinière</span>
+          <span><span class="result-val" id="p-r-nursery">134</span><span class="result-unit">pots</span></span>
+        </div>
+      </div>
+
+      <!-- Production -->
+      <div class="result-card">
+        <div class="result-card-title">Production mensuelle</div>
+        <div class="result-row">
+          <span class="result-label">Plantes produites</span>
+          <span><span class="result-val" id="p-r-plants">270</span><span class="result-unit">plantes/mois</span></span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">Poids total</span>
+          <span><span class="result-val" id="p-r-weight">40.5</span><span class="result-unit" id="p-r-weight-unit">kg/mois</span></span>
+        </div>
+        <div class="result-row">
+          <span class="result-label">Production journalière</span>
+          <span><span class="result-val" id="p-r-daily">9</span><span class="result-unit">plantes/jour</span></span>
+        </div>
+      </div>
+
+      <!-- Poissons -->
+      <div class="fish-card">
+        <div class="fish-card-title">🐟 Moteur poissons requis</div>
+        <div class="fish-row">
+          <span class="fish-label">Nourriture quotidienne</span>
+          <span><span class="fish-val" id="p-r-food">124</span><span class="result-unit" id="p-r-food-unit">g/jour</span></span>
+        </div>
+        <div class="fish-row">
+          <span class="fish-label">Nombre de poissons</span>
+          <span><span class="fish-val" id="p-r-fish">92</span><span class="result-unit">poissons</span></span>
+        </div>
+        <div class="fish-row">
+          <span class="fish-label">Volume bassin recommandé</span>
+          <span><span class="fish-val" id="p-r-tank">440</span><span class="result-unit" id="p-r-tank-unit">litres</span></span>
+        </div>
+      </div>
+
+    </div><!-- /panel-pots -->
+
+  </main>
+
+  <footer class="footer">
+    CERES Calculator · Prototype v0.1 · AHA Aquaponics
+  </footer>
+
+</div><!-- /app -->
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let traysUnit = 'metric';
+let potsUnit  = 'metric';
+
+// ── Tab switching ──────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('panel-trays').classList.toggle('hidden', tab !== 'trays');
+  document.getElementById('panel-pots').classList.toggle('hidden',  tab !== 'pots');
+  document.querySelectorAll('.tab').forEach((el, i) => {
+    el.classList.toggle('active', (i === 0 && tab === 'trays') || (i === 1 && tab === 'pots'));
+  });
+}
+
+// ── Unit switching ─────────────────────────────────────────────────────────
+function setUnit(module, unit) {
+  if (module === 'trays') {
+    traysUnit = unit;
+    document.getElementById('trays-metric-btn').classList.toggle('active', unit === 'metric');
+    document.getElementById('trays-imperial-btn').classList.toggle('active', unit === 'imperial');
+    // Convert current values
+    const areaEl = document.getElementById('t-area');
+    const prodEl = document.getElementById('t-prod');
+    if (unit === 'imperial') {
+      areaEl.value  = (parseFloat(areaEl.value) * 10.764).toFixed(2); // m² → sqft
+      prodEl.value  = (parseFloat(prodEl.value) * 2.205).toFixed(2);  // kg → lb
+      document.getElementById('t-area-label').textContent = 'Surface par bac (sqft)';
+      document.getElementById('t-prod-label').textContent = 'Production mensuelle par bac (lb/mois)';
+      document.getElementById('t-area-unit').textContent  = 'sqft';
+      document.getElementById('t-prod-unit').textContent  = 'lb';
+    } else {
+      areaEl.value  = (parseFloat(areaEl.value) / 10.764).toFixed(2);
+      prodEl.value  = (parseFloat(prodEl.value) / 2.205).toFixed(2);
+      document.getElementById('t-area-label').textContent = 'Surface par bac (m²)';
+      document.getElementById('t-prod-label').textContent = 'Production mensuelle par bac (kg/mois)';
+      document.getElementById('t-area-unit').textContent  = 'm²';
+      document.getElementById('t-prod-unit').textContent  = 'kg';
+    }
+    calcTrays();
+  } else {
+    potsUnit = unit;
+    document.getElementById('pots-metric-btn').classList.toggle('active', unit === 'metric');
+    document.getElementById('pots-imperial-btn').classList.toggle('active', unit === 'imperial');
+    const wEl = document.getElementById('p-weight');
+    if (unit === 'imperial') {
+      wEl.value = (parseFloat(wEl.value) / 28.35).toFixed(1);
+      document.getElementById('p-weight-label').textContent = 'Poids à la récolte (oz)';
+      document.getElementById('p-weight-unit').textContent  = 'oz';
+    } else {
+      wEl.value = (parseFloat(wEl.value) * 28.35).toFixed(0);
+      document.getElementById('p-weight-label').textContent = 'Poids à la récolte (g)';
+      document.getElementById('p-weight-unit').textContent  = 'g';
+    }
+    calcPots();
+  }
+}
+
+// ── Stepper helpers ────────────────────────────────────────────────────────
+function step(id, delta) {
+  const el = document.getElementById(id);
+  const v = parseFloat(el.value) + delta;
+  el.value = Math.max(parseFloat(el.min||0), v);
+  el.dispatchEvent(new Event('input'));
+}
+function stepF(id, delta) {
+  const el = document.getElementById(id);
+  const v = Math.round((parseFloat(el.value) + delta) * 100) / 100;
+  el.value = Math.max(parseFloat(el.min||0), v).toFixed(2);
+  el.dispatchEvent(new Event('input'));
+}
+
+function fmt(n, dec=1) { return isNaN(n) ? '—' : n.toFixed(dec); }
+
+// ── MODULE 1 — TRAYS calculator ────────────────────────────────────────────
+//
+// Formules reconstituées depuis les inputs/outputs observés :
+// Production mensuelle = nb_bacs × prod_par_bac
+// Surface totale = nb_bacs × surface_par_bac
+// Nourriture quotidienne (g/j) = production_mensuelle_kg × 1000 / 30 × 0.5
+//   (ratio nourriture/plantes : ~50g nourriture poisson → 1kg légumes/mois)
+// Nb poissons = nourriture_quotidienne / 3 (3g/jour par poisson moyen)
+// Volume bassin (L) = nb_poissons × 10.5 (10.5L par poisson)
+//
+function calcTrays() {
+  const nb   = parseFloat(document.getElementById('t-trays').value) || 0;
+  const area = parseFloat(document.getElementById('t-area').value)  || 0;
+  const prod = parseFloat(document.getElementById('t-prod').value)  || 0;
+
+  // Tout en métrique pour les calculs
+  const area_m2 = traysUnit === 'imperial' ? area / 10.764 : area;
+  const prod_kg = traysUnit === 'imperial' ? prod / 2.205  : prod;
+
+  const totalProd_kg  = nb * prod_kg;
+  const totalArea_m2  = nb * area_m2;
+  const yieldPerM2    = totalArea_m2 > 0 ? totalProd_kg / totalArea_m2 : 0;
+
+  // Fish engine
+  const foodPerDay_g  = (totalProd_kg * 1000 / 30) * 0.5;
+  const nbFish        = Math.round(foodPerDay_g / 3);
+  const tankVol_L     = Math.round(nbFish * 10.5);
+
+  // Affichage selon unité
+  if (traysUnit === 'metric') {
+    document.getElementById('t-r-production').textContent = fmt(totalProd_kg);
+    document.getElementById('t-r-prod-unit').textContent  = 'kg/mois';
+    document.getElementById('t-r-area').textContent       = fmt(totalArea_m2);
+    document.getElementById('t-r-area-unit').textContent  = 'm²';
+    document.getElementById('t-r-yield').textContent      = fmt(yieldPerM2, 2);
+    document.getElementById('t-r-yield-unit').textContent = 'kg/m²/mois';
+    document.getElementById('t-r-food').textContent       = Math.round(foodPerDay_g);
+    document.getElementById('t-r-food-unit').textContent  = 'g/jour';
+    document.getElementById('t-r-tank').textContent       = tankVol_L;
+    document.getElementById('t-r-tank-unit').textContent  = 'litres';
+  } else {
+    document.getElementById('t-r-production').textContent = fmt(totalProd_kg * 2.205);
+    document.getElementById('t-r-prod-unit').textContent  = 'lb/mois';
+    document.getElementById('t-r-area').textContent       = fmt(totalArea_m2 * 10.764);
+    document.getElementById('t-r-area-unit').textContent  = 'sqft';
+    document.getElementById('t-r-yield').textContent      = fmt(yieldPerM2 * 2.205 / 10.764, 2);
+    document.getElementById('t-r-yield-unit').textContent = 'lb/sqft/mois';
+    document.getElementById('t-r-food').textContent       = fmt(foodPerDay_g / 28.35, 1);
+    document.getElementById('t-r-food-unit').textContent  = 'oz/jour';
+    document.getElementById('t-r-tank').textContent       = fmt(tankVol_L / 3.785);
+    document.getElementById('t-r-tank-unit').textContent  = 'gallons';
+  }
+  document.getElementById('t-r-fish').textContent = nbFish;
+}
+
+// ── MODULE 2 — POTS calculator ─────────────────────────────────────────────
+//
+// Formules reconstituées depuis le modèle densité variable CERES :
+//
+// Cycle total = d100 + d50 + d25 (jours)
+// Plantes produites/jour = nb_boards × holes_per_board / cycle_total
+// → Production mensuelle = plantes/jour × 30
+//
+// Boards par phase : proportionnel au ratio durée/cycle
+//   boards_100 = nb_boards × (d100 / cycle)
+//   boards_50  = nb_boards × (d50  / cycle) × 2  (50% = 2 boards pour 1)
+//   boards_25  = nb_boards × (d25  / cycle) × 4  (25% = 4 boards pour 1)
+//
+// Plantes par phase :
+//   plantes_100 = boards_100 × holes × 1.00
+//   plantes_50  = boards_50  × holes × 0.50
+//   plantes_25  = boards_25  × holes × 0.25
+//
+// Pépinière = 2 semaines → nursery_pots = seedings/semaine × 2
+// Semis/semaine = plantes/jour × 7 / efficacité
+//
+// Fish engine : même ratio que Trays
+//   prod_kg/mois → nourriture → poissons → bassin
+//
+function calcPots() {
+  const holes  = parseFloat(document.getElementById('p-holes').value)  || 0;
+  const boards = parseFloat(document.getElementById('p-boards').value) || 0;
+  const wRaw   = parseFloat(document.getElementById('p-weight').value) || 0;
+  const eff    = parseFloat(document.getElementById('p-eff').value) / 100 || 0.95;
+  const d100   = parseFloat(document.getElementById('p-d100').value) || 0;
+  const d50    = parseFloat(document.getElementById('p-d50').value)  || 0;
+  const d25    = parseFloat(document.getElementById('p-d25').value)  || 0;
+
+  const weight_g = potsUnit === 'imperial' ? wRaw * 28.35 : wRaw;
+  const cycle    = d100 + d50 + d25;
+
+  if (cycle === 0) return;
+
+  // Phase boards
+  const b100 = boards * (d100 / cycle);
+  const b50  = boards * (d50  / cycle) * 2;
+  const b25  = boards * (d25  / cycle) * 4;
+
+  // Phase plants
+  const p100 = Math.round(b100 * holes * 1.00);
+  const p50  = Math.round(b50  * holes * 0.50);
+  const p25  = Math.round(b25  * holes * 0.25);
+  const pTot = p100 + p50 + p25;
+
+  // Production
+  const plantsPerDay   = (boards * holes * eff) / cycle;
+  const plantsPerMonth = Math.round(plantsPerDay * 30);
+  const weightKg       = plantsPerMonth * weight_g / 1000;
+
+  // Nursery
+  const seedingsPerWeek = Math.ceil(plantsPerDay * 7 / eff);
+  const nurseryPots     = seedingsPerWeek * 2;
+
+  // Fish
+  const foodPerDay_g = (weightKg * 1000 / 30) * 0.5;
+  const nbFish       = Math.round(foodPerDay_g / 3);
+  const tankVol_L    = Math.round(nbFish * 10.5);
+
+  // Affichage phases
+  document.getElementById('p-r-b100').textContent   = fmt(b100);
+  document.getElementById('p-r-p100').textContent   = p100;
+  document.getElementById('p-r-b50').textContent    = fmt(b50);
+  document.getElementById('p-r-p50').textContent    = p50;
+  document.getElementById('p-r-b25').textContent    = fmt(b25);
+  document.getElementById('p-r-p25').textContent    = p25;
+  document.getElementById('p-r-btotal').textContent = boards;
+  document.getElementById('p-r-ptotal').textContent = pTot;
+
+  // Pépinière
+  document.getElementById('p-r-seeding').textContent = seedingsPerWeek;
+  document.getElementById('p-r-nursery').textContent = nurseryPots;
+
+  // Production
+  document.getElementById('p-r-plants').textContent = plantsPerMonth;
+  document.getElementById('p-r-daily').textContent  = Math.round(plantsPerDay);
+  document.getElementById('p-r-fish').textContent   = nbFish;
+
+  if (potsUnit === 'metric') {
+    document.getElementById('p-r-weight').textContent      = fmt(weightKg);
+    document.getElementById('p-r-weight-unit').textContent = 'kg/mois';
+    document.getElementById('p-r-food').textContent        = Math.round(foodPerDay_g);
+    document.getElementById('p-r-food-unit').textContent   = 'g/jour';
+    document.getElementById('p-r-tank').textContent        = tankVol_L;
+    document.getElementById('p-r-tank-unit').textContent   = 'litres';
+  } else {
+    document.getElementById('p-r-weight').textContent      = fmt(weightKg * 2.205);
+    document.getElementById('p-r-weight-unit').textContent = 'lb/mois';
+    document.getElementById('p-r-food').textContent        = fmt(foodPerDay_g / 28.35, 1);
+    document.getElementById('p-r-food-unit').textContent   = 'oz/jour';
+    document.getElementById('p-r-tank').textContent        = fmt(tankVol_L / 3.785);
+    document.getElementById('p-r-tank-unit').textContent   = 'gallons';
+  }
+}
+
+// ── Init ───────────────────────────────────────────────────────────────────
+calcTrays();
+calcPots();
+
+// ── PWA Service Worker ─────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+</script>
+</body>
+</html>
